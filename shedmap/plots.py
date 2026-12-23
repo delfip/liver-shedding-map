@@ -77,3 +77,33 @@ def plasma_dots(counts):
                 labelcolor=MUTED)
     _clean(axis)
     return figure
+
+
+def reliability_curve(liver_shares, errors, current=None):
+    """Median error and 10-90% range for each liver share (log scale)."""
+    figure = Figure(figsize=(8, 3.8), layout="constrained")
+    axis = figure.subplots()
+    percent = 100 * np.asarray(liver_shares)
+    low, middle, high = np.asarray(errors).T
+    axis.fill_between(percent, low, high, color=BLUE, alpha=0.18, linewidth=0,
+                      label="8 out of 10 samples")
+    axis.plot(percent, middle, color=BLUE, linewidth=2, marker="o", markersize=8,
+              label="Typical sample (median)")
+    for x, y in zip(percent, middle):
+        axis.annotate(f"{y:.1f}", (x, y), xytext=(0, 9), textcoords="offset points",
+                      ha="center", color=INK,
+                      bbox={"facecolor": "white", "alpha": 0.8, "linewidth": 0, "pad": 1})
+    if current is not None:
+        axis.axvline(100 * current, color=MUTED, linewidth=1, linestyle="--", zorder=1,
+                     label="Your setting")
+    axis.set_xscale("log")
+    axis.set_xticks(percent, [f"{p:g}%" for p in percent])
+    axis.minorticks_off()
+    axis.set_ylim(0, max(10, 1.15 * high.max()))
+    axis.set_xlabel("Liver share of plasma RNA (log scale)", color=MUTED)
+    axis.set_ylabel("Average error (points)", color=MUTED)
+    axis.grid(axis="y", color=GRID)
+    axis.legend(frameon=False, ncols=3, loc="lower center", bbox_to_anchor=(0.5, 1),
+                labelcolor=MUTED)
+    _clean(axis)
+    return figure

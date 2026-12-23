@@ -43,6 +43,19 @@ def _fit(tissue, counts):
     return _mixture(counts, profiles)
 
 
+def estimate_shares(tissue, samples):
+    """Zone shares of many samples (samples x genes) at once.
+
+    Samples without any liver RNA cannot be estimated and get NaN.
+    """
+    samples = np.asarray(samples, dtype=float)
+    shares = np.full((len(samples), 3), np.nan)
+    has_liver = samples[:, blood_profile() == 0].sum(axis=1) > 0
+    if has_liver.any():
+        shares[has_liver] = _to_shares(tissue, _fit(tissue, samples[has_liver]))
+    return shares
+
+
 def estimate(tissue, counts):
     """Estimate the zone pattern of one sample."""
     counts = np.asarray(counts, dtype=float)
@@ -59,9 +72,9 @@ def bootstrap_interval(tissue, counts, rng, repeats=200, level=0.90):
     """Interval of the zone shares caused by counting noise. Returns (low, high)."""
     counts = np.asarray(counts)
     samples = rng.multinomial(int(counts.sum()), counts / counts.sum(), size=repeats)
-    has_liver = samples[:, blood_profile() == 0].sum(axis=1) > 0
-    if not has_liver.any():
+    shares = estimate_shares(tissue, samples)
+    shares = shares[np.isfinite(shares).all(axis=1)]
+    if len(shares) == 0:
         raise ValueError("too little liver RNA to calculate an interval")
-    shares = _to_shares(tissue, _fit(tissue, samples[has_liver].astype(float)))
     tail = (1 - level) / 2
     return np.quantile(shares, [tail, 1 - tail], axis=0)
