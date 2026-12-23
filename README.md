@@ -149,7 +149,7 @@ liver RNA to analyse. The app shows a message instead.
 
 ## Use of AI
 
-The idea was chosen from options suggested by an AI assistant (Claude). It then wrote this
+The idea was chosen from options suggested by an AI assistant (Claude). It then helped me to write this
 README, and generated the code and tests based on it.
 
 ## About
