@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from shedmap import GENES, Tissue, bootstrap_interval, estimate, simulate_plasma
+from shedmap import (GENES, Tissue, average_error, bootstrap_interval, error_by_liver_share,
+                     estimate, estimate_shares, simulate_plasma)
 from shedmap.genes import blood_profile, liver_profiles
 
 APP = str(Path(__file__).parent.parent / "app.py")
@@ -66,6 +67,29 @@ def test_fewer_counts_give_a_wider_interval(tissue):
     assert widths[0] > 2 * widths[1]
 
 
+def test_average_error():
+    assert average_error([1, 0, 0], [1, 0, 0]) == 0
+    assert average_error([1, 0, 0], [0, 0, 1]) == pytest.approx(200 / 3)
+
+
+def test_many_samples_match_one_by_one(tissue):
+    samples = np.array([plasma(tissue, [3, 2, 1], seed=s) for s in range(3)])
+    together = estimate_shares(tissue, np.vstack([samples, plasma(tissue, [0, 0, 0])]))
+    for sample, share in zip(samples, together):
+        assert np.allclose(estimate(tissue, sample).zone_share, share, atol=1e-3)
+    assert np.isnan(together[3]).all()
+
+
+def test_more_liver_rna_is_more_reliable(tissue):
+    errors = error_by_liver_share(tissue, [80, 15, 5], 10_000, 0.1, np.random.default_rng(0),
+                                  liver_shares=(0.01, 0.5), repeats=30)
+    assert errors.shape == (2, 3)
+    assert (np.diff(errors, axis=1) >= 0).all()
+    assert errors[0, 1] > 2 * errors[1, 1]
+    with pytest.raises(ValueError, match="no cells are dying"):
+        error_by_liver_share(tissue, [0, 0, 0], 100, 0, np.random.default_rng(0))
+
+
 def test_no_cell_death_gives_only_blood_and_no_estimate(tissue):
     counts = plasma(tissue, [0, 0, 0])
     assert counts[blood_profile() == 0].sum() == 0
@@ -99,6 +123,13 @@ def test_app_shows_a_larger_error_for_a_poor_sample():
     app.select_slider(key="depth").set_value(1_000)
     app.run()
     assert good < 5 < shown_error(app)
+
+
+def test_app_runs_the_reliability_simulations():
+    app = AppTest.from_file(APP, default_timeout=60).run()
+    app.toggle(key="reliability").set_value(True).run()
+    assert not app.exception
+    assert any("Lower is better" in caption.value for caption in app.caption)
 
 
 def test_app_explains_when_nothing_is_dying():
