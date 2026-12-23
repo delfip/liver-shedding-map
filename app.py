@@ -48,10 +48,10 @@ with st.sidebar:
         st.slider("Portal cell death", 0, 100, key="portal", help="Near the lobule corners"),
     ]
     st.header("Blood sample")
-    liver_percent = st.slider("Liver share of plasma RNA (%)", 1, 50, 10)
+    liver_percent = st.slider("Liver share of plasma RNA (%)", 1, 50, 10, key="liver_percent")
     depth = st.select_slider("Sequencing depth (RNA counts)",
                              [1_000, 3_000, 10_000, 30_000, 100_000, 300_000], 30_000,
-                             format_func=lambda n: f"{n:,}")
+                             format_func=lambda n: f"{n:,}", key="depth")
     distortion = st.slider("Gene-to-gene distortion", 0.0, 0.5, 0.1, 0.05,
                            help="Some RNAs survive better in blood than others.")
     seed = st.number_input("Random seed", 0, 9999, 1)
@@ -89,6 +89,8 @@ st.caption("White circles are central veins. Both maps use the same colour scale
 shares_tab, plasma_tab, gene_tab = st.tabs(["Zone shares", "Plasma profile", "Gene map"])
 with shares_tab:
     st.pyplot(share_bars(true_share, result.zone_share, interval))
+    error = 100 * np.abs(result.zone_share - true_share).mean()
+    st.write(f"Average error: **{error:.1f} percentage points** per zone.")
     st.write(f"Liver share of plasma RNA: true **{liver_percent}%**, "
              f"estimated **{100 * result.liver_share:.1f}%**.")
     st.caption("Black lines: 90% bootstrap interval. It covers counting noise only, "

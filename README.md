@@ -70,13 +70,17 @@ The page then shows:
 - **True map** and **estimated map** of cell death across the tissue.
 - **Zone shares**: true and estimated side by side. The lines show a 90% bootstrap
   interval, which covers counting noise only, not the gene-to-gene distortion.
+  Below the bars, the **average error** sums this up in one number: the average difference
+  between the true and estimated share of the three zones. 0 is a perfect estimate, and about
+  67 is the worst possible.
 - **Plasma profile**: the simulated count for each gene, also available as a table and CSV.
 - **Gene map**: where a chosen gene is active in the tissue.
 
 ### Things to try
 
 1. Choose *Central*. The estimated map should look very similar to the true one.
-2. Lower the liver share to 1% and the depth to 1,000. How wrong does it get?
+2. Lower the liver share to 1% and the depth to 1,000. How wrong does it get? Compare the
+   average error under the bars before and after.
 3. Raise the distortion to its maximum and change the seed a few times. The answer moves,
    sometimes outside the interval. This is why the interval must not be read as total certainty.
 
