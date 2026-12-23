@@ -4,9 +4,10 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from shedmap import GENES, Tissue, bootstrap_interval, estimate, simulate_plasma
+from shedmap import (GENES, LIVER_SHARES, Tissue, average_error, bootstrap_interval,
+                     error_by_liver_share, estimate, simulate_plasma)
 from shedmap.genes import LIVER_GENES
-from shedmap.plots import plasma_dots, share_bars, tissue_map
+from shedmap.plots import plasma_dots, reliability_curve, share_bars, tissue_map
 
 PATTERNS = {  # central, mid, portal
     "Central": (80, 15, 5),
@@ -16,11 +17,18 @@ PATTERNS = {  # central, mid, portal
     "Central and portal": (70, 5, 70),
 }
 SLIDERS = ("central", "mid", "portal")
+REPEATS = 100  # simulated samples per point in the "How reliable?" tab
 
 
 @st.cache_resource
 def get_tissue():
     return Tissue()
+
+
+@st.cache_data(max_entries=200, show_spinner="Simulating many samples...")
+def get_reliability(death, depth, distortion, seed):
+    return error_by_liver_share(get_tissue(), death, depth, distortion,
+                                np.random.default_rng(seed), repeats=REPEATS)
 
 
 def apply_pattern():
@@ -86,15 +94,29 @@ with right:
                          "Share of cell death (%)", top))
 st.caption("White circles are central veins. Both maps use the same colour scale.")
 
-shares_tab, plasma_tab, gene_tab = st.tabs(["Zone shares", "Plasma profile", "Gene map"])
+shares_tab, reliable_tab, plasma_tab, gene_tab = st.tabs(
+    ["Zone shares", "How reliable?", "Plasma profile", "Gene map"])
 with shares_tab:
     st.pyplot(share_bars(true_share, result.zone_share, interval))
-    error = 100 * np.abs(result.zone_share - true_share).mean()
+    error = average_error(true_share, result.zone_share)
     st.write(f"Average error: **{error:.1f} percentage points** per zone.")
     st.write(f"Liver share of plasma RNA: true **{liver_percent}%**, "
              f"estimated **{100 * result.liver_share:.1f}%**.")
     st.caption("Black lines: 90% bootstrap interval. It covers counting noise only, "
                "not the gene-to-gene distortion.")
+with reliable_tab:
+    st.write("One sample can be lucky or unlucky. Here the app simulates "
+             f"**{REPEATS} samples for each liver share**, using your cell death, depth and "
+             "distortion settings, and measures the average error of every one.")
+    if st.toggle("Run the simulations", key="reliability"):
+        errors = get_reliability(tuple(death), depth, distortion, seed)
+        st.pyplot(reliability_curve(LIVER_SHARES, errors, liver_percent / 100))
+        table = pd.DataFrame(errors.round(1), columns=["10th percentile", "median", "90th percentile"])
+        table.insert(0, "liver share", [f"{share:.0%}" for share in LIVER_SHARES])
+        with st.expander("Show as table"):
+            st.dataframe(table, hide_index=True)
+        st.caption("Lower is better: 0 is perfect, about 67 is the worst possible. The shaded "
+                   "area leaves out the best 10% and the worst 10% of the samples.")
 with plasma_tab:
     st.pyplot(plasma_dots(counts))
     table = pd.DataFrame({

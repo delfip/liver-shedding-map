@@ -73,6 +73,10 @@ The page then shows:
   Below the bars, the **average error** sums this up in one number: the average difference
   between the true and estimated share of the three zones. 0 is a perfect estimate, and about
   67 is the worst possible.
+- **How reliable?**: one sample can be lucky or unlucky, so this tab simulates 100 samples for
+  each of six liver shares (1% to 50%) and shows the average error of a typical sample and the
+  range that 8 out of 10 samples fall in. It uses your cell death, depth and distortion
+  settings. Switch on *Run the simulations* to start it; it takes about a second.
 - **Plasma profile**: the simulated count for each gene, also available as a table and CSV.
 - **Gene map**: where a chosen gene is active in the tissue.
 
@@ -83,6 +87,11 @@ The page then shows:
    average error under the bars before and after.
 3. Raise the distortion to its maximum and change the seed a few times. The answer moves,
    sometimes outside the interval. This is why the interval must not be read as total certainty.
+4. Open *How reliable?* and run the simulations with a depth of 1,000, then 30,000. How much
+   liver RNA do you need for a typical error below 5 points? Now raise the distortion to its
+   maximum: more liver RNA hardly helps any more.
+
+![The How reliable tab](docs/reliability.png)
 
 ## How it works
 
@@ -99,6 +108,8 @@ The page then shows:
    maximum likelihood, using the EM algorithm.
 5. **From RNA to cell death**: the zones contain different numbers of spots, so each
    zone's RNA is divided by its number of spots. The three results are scaled to sum to 100%.
+6. **Reliability** (`shedmap/reliability.py`): steps 3 to 5 are repeated for many random samples,
+   and each result is compared with the true pattern.
 
 The app reports the **relative** pattern (which zone is dying most), not the absolute
 number of dying cells.
@@ -116,7 +127,7 @@ number of dying cells.
 app.py               the web page
 shedmap/             the calculations and plots, usable without the web page
 tests/               automatic tests
-docs/screenshot.png  picture used in this README
+docs/                pictures used in this README
 ```
 
 The calculations can also be used directly from Python:
