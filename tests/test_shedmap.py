@@ -87,6 +87,20 @@ def test_app_starts_and_reacts():
     assert app.slider(key="portal").value > app.slider(key="central").value
 
 
+def test_app_shows_a_larger_error_for_a_poor_sample():
+    def shown_error(app):
+        assert not app.exception
+        text = next(m.value for m in app.markdown if m.value.startswith("Average error"))
+        return float(text.split("**")[1].split()[0])
+
+    app = AppTest.from_file(APP, default_timeout=60).run()
+    good = shown_error(app)
+    app.slider(key="liver_percent").set_value(1)
+    app.select_slider(key="depth").set_value(1_000)
+    app.run()
+    assert good < 5 < shown_error(app)
+
+
 def test_app_explains_when_nothing_is_dying():
     app = AppTest.from_file(APP, default_timeout=60).run()
     for zone in ("central", "mid", "portal"):
